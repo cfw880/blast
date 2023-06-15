@@ -1,12 +1,12 @@
 -module(blast_runner).
--export([execute/6]).
+-export([validate/1]).
 
-execute(undefined,_,_,_,_,_) -> {error, "Group nao definido"};
+validate(#{group := undefined} = M) -> {error, group_notfound, M};
 
-execute(_,0,_,_,_,_) -> {error, "ProjectId nao definido"};
+validate(#{projectid := 0} = M) -> {error, projectid_notfound, M};
 
-execute(_,_,undefined,_,_,) -> {error, "DeployFile nao definido"};
+validate(#{deployfile := undefined} = M) -> {error, deployfile_notfound, M};
 
-execute(_,_,_,_,undefined,_) -> {error, "Application nao definido"};
+validate(#{application := undefined} = M) -> {error, application_notfound, M};
 
-execute(Group,ProjectId,Ref,DeployFile,Application,Nounce) -> ok.
+validate(Data) -> {ok, Data}.
