@@ -1,0 +1,36 @@
+# ref: branch|tag default=master
+# ref: *-hml
+# ref: *-final (producao)
+
+
+- application: spectre
+  group: host
+  project_id: 42
+  deploy_file: deploy/deploy-prd.yml
+  ref: v1.2.6
+
+
+- application: vision
+  group: host
+  project_id: 41
+  deploy_file: deploy.yml
+  ref: prd-fix-1
+
+- application: vision
+  group: host
+  project_id: 41
+  deploy_file: deploy.yml
+  ref: hml-1
+
+
+- application: mayhem/autopass
+  group: host
+  project_id: 44
+  deploy_file: deploy/mayhem-autopass-prd.yml
+  ref: production
+
+- application: mayhem/capitalizacao
+  group: host
+  project_id: 44
+  ref: v1.13.5
+  deploy_file: deploy/mayhem-capitalizacao-prd.yml
