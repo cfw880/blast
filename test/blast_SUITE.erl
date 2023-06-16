@@ -11,16 +11,35 @@
 
 
 
-all() -> [posting, parsing, runner].
+all() -> [posting, parsing, runner, make_url].
 
 init_per_suite(Cfg) ->
     application:start(yamerl),
+    application:start(blast), 
+
     {ok, T} = file:consult(?config(data_dir, Cfg) ++ "token.dat"),
+
     L = lists:min(yamerl_constr:file(?config(data_dir, Cfg) ++ "blast.yml")),
 
-    [{blast, L}, {token_list, T} |Cfg ].
+    [{url, application:get_env(blast, source_url)}, {token, T}, {file, L}|Cfg ].
 
 end_per_suite(_) -> ok.
+
+
+init_per_testcase(runner, Cfg) ->
+    token = ets:new(token, [named_table, public]),
+    config =  ets:new(config, [named_table, public]),
+
+    [ets:insert(token, X) || X <- ?config(token, Cfg)],
+    ets:insert(config, {source_url, "https://source-cont.integrati.cloud/api/v4/projects/{PROJECTID}/repository/files/{DEPLOYFILE}/raw?ref={REF}"}),
+    Cfg;
+
+
+
+init_per_testcase(make_url, Cfg) ->
+    ets:new(config, [named_table, public]),
+    ets:insert(config, {source_url, "https://source-cont.integrati.cloud/api/v4/projects/{PROJECTID}/repository/files/{DEPLOYFILE}/raw?ref={REF}"}),
+    Cfg;
 
 init_per_testcase(_,Cfg) ->
     Cfg.
@@ -32,13 +51,21 @@ end_per_testcase(_,_) -> ok.
 posting(_) -> ok.
 
 parsing(Cfg) -> 
-    blast_file:parse(?config(blast, Cfg)).
+    blast_file:parse(?config(file, Cfg)).
 
 runner(Cfg) ->
-    {error, group_notfound, _} = blast_runner:execute(#{group => undefined, application => "teste"}),
-    {error, projectid_notfound, _} = blast_runner:execute(#{projectid => 0, application => "teste"}),
-    {error, deployfile_notfound, _} = blast_runner:execute(#{deployfile => undefined, application => "teste"}),
-    {error, application_notfound, _} = blast_runner:execute(#{application =>  undefined, group => "teste"}),
-    
-    R = blast_file:parse(?config(blast, Cfg)),
-    [blast_runner:validate(X) || X <- R].
+    {error, group_notfound, _} = blast_runner:validate(#{group => undefined, application => "teste"}),
+    {error, projectid_notfound, _} = blast_runner:validate(#{projectid => 0, application => "teste"}),
+    {error, deployfile_notfound, _} = blast_runner:validate(#{deployfile => undefined, application => "teste"}),
+    {error, application_notfound, _} = blast_runner:validate(#{application =>  undefined, group => "teste"}),
+    {error, group_token_notfound, _} = blast_runner:validate(#{application =>  "a", projectid => 2, deployfile => "aa", group => "aaa"}),
+
+    R = blast_file:parse(?config(file, Cfg)),
+    R2 = [blast_runner:validate(X) || X <- R],
+    [blast_runner:run(X2) || X2 <- R2].
+
+
+make_url(Cfg) ->
+    [{source_url, Url}] = ets:lookup(config, source_url),
+
+    blast_runner:make_url(Url, [{"{PROJECTID}", "41"}, {"{DEPLOYFILE}", "deploy/deploy.yml"}, {"{REF}", "test-01"}]).

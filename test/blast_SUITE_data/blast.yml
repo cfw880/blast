@@ -36,3 +36,9 @@
   project_id: 44
   deploy_file: deploy/deploy-prd.yml
   ref: test-v1.0-final
+
+- application: monitoring
+  group: mon
+  project_id: 1
+  deploy_file: deploy/deploy-prd.yml
+  ref: test-v1.0-final
