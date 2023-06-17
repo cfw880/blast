@@ -18,13 +18,13 @@ init_per_suite(Cfg) ->
     inets:start(),
     application:ensure_all_started(ssl),
 
-    {ok, Redis} = eredis:start_link({local, "/var/run/redis-server.sock"}, 0),
+    blast_kv:start_link({local, "/var/run/redis-server.sock"}, 0),
 
     {ok, T} = file:consult(?config(data_dir, Cfg) ++ "token.dat"),
 
     L = lists:min(yamerl_constr:file(?config(data_dir, Cfg) ++ "blast.yml")),
 
-    [{redis, Redis}, {token, T}, {file, L}|Cfg ].
+    [{token, T}, {file, L}|Cfg ].
 
 end_per_suite(_) -> ok.
 

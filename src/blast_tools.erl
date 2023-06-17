@@ -7,8 +7,9 @@
 hash(D) -> 
     ProjId = to_str(maps:get(projectid, D)),
     Ref    = maps:get(ref, D),
+    Nounce = to_str(maps:get(nounce,D)),
 %    base64:encode(crypto:hash(md5, term_to_binary(D))).
-    lists:flatten(io_lib:format("~s/~s", [ProjId, Ref])).
+    lists:flatten(io_lib:format("~s/~s/~s", [ProjId, Ref, Nounce])).
 
 censor(M) ->
     maps:remove(token, M).

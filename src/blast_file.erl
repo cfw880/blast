@@ -13,9 +13,11 @@ parse_item([H|T], Acc) ->
         deployfile => proplists:get_value("deploy_file", H, undefined),
         application => proplists:get_value("application", H, undefined),
         nounce => proplists:get_value("nounce", H, 0),
-        preload_img_policy => list_to_atom(proplists:get_value("preload_img_policy", H, "undefined"))
+        preload_img_policy => list_to_atom(proplists:get_value("preload_img_policy", H, "undefined")),
+        state => proplists:get_value("state", "enable")
     },
     parse_item(T,  [R |Acc]);
+
 parse_item([], Acc) -> Acc.
 
 
