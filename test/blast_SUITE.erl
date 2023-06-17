@@ -15,13 +15,16 @@ all() -> [posting, parsing, runner, make_url].
 
 init_per_suite(Cfg) ->
     application:start(yamerl),
-    application:start(blast), 
+    inets:start(),
+    application:ensure_all_started(ssl),
+
+    {ok, Redis} = eredis:start_link({local, "/var/run/redis-server.sock"}, 0),
 
     {ok, T} = file:consult(?config(data_dir, Cfg) ++ "token.dat"),
 
     L = lists:min(yamerl_constr:file(?config(data_dir, Cfg) ++ "blast.yml")),
 
-    [{url, application:get_env(blast, source_url)}, {token, T}, {file, L}|Cfg ].
+    [{redis, Redis}, {token, T}, {file, L}|Cfg ].
 
 end_per_suite(_) -> ok.
 
@@ -68,4 +71,4 @@ runner(Cfg) ->
 make_url(Cfg) ->
     [{source_url, Url}] = ets:lookup(config, source_url),
 
-    blast_runner:make_url(Url, [{"{PROJECTID}", "41"}, {"{DEPLOYFILE}", "deploy/deploy.yml"}, {"{REF}", "test-01"}]).
+    blast_tools:make_url(Url, [{"{PROJECTID}", "41"}, {"{DEPLOYFILE}", "deploy/deploy.yml"}, {"{REF}", "test-01"}]).

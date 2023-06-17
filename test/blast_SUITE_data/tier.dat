@@ -1,0 +1,4 @@
+% {project_group_name, cluster_master_dns}
+
+{host, "dc1-kube-desa-master.integrati.cloud"}.
+{sgv, "dc1-kube-ms-master.integrati.cloud"}.

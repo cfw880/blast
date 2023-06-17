@@ -1,5 +1,7 @@
 -module(blast_runner).
--export([validate/1, hash/1, run/1, play/1, make_url/2]).
+-export([validate/1, run/1, play/1]).
+
+-define(URL, "https://source-cont.integrati.cloud/api/v4/projects/{PROJECTID}/repository/files/{DEPLOYFILE}/raw?ref={REF}").
 
 validate(#{group := undefined} = M) -> {error, group_notfound, M};
 
@@ -19,41 +21,35 @@ validate(Data) -> {ok, Data}.
 
 
 
--spec hash(map()) -> string().
-hash(D) -> base64:encode(crypto:hash(md5, term_to_binary(D))).
+-spec run({ok, map()}) -> {ok, term()} | {error, term()};
+    ({error, atom(), #{}}) -> ok.
 
--spec run(map()) -> {ok, term()} | {error, term()}.
-run(D) ->
-    spawn(blast_runner, play, [D]).
+run({ok, D}) ->
+    Hash = blast_tools:hash(D),
+    case was_exec(Hash) of
+        true -> {error, task_already_exec, blast_tools:censor(D)};
+        false ->
+            %spawn(blast_runner, play, [D])
+            play(D)
+    end;
 
-play({ok, D}) ->
-    Hash = hash(D),
-    Token      = maps:get(token, D),
-    ProjectId  = integer_to_list(maps:get(projectid, D)),
-    DeployFile = maps:get(deployfile, D),
-    Ref        = maps:get(ref, D),
-
-    [{source_url, Url}] = ets:lookup(config, source_url),
-    Url2 = make_url(Url, [{"{PROJECTID}", ProjectId}, {"{DEPLOYFILE}", DeployFile},
-        {"{REF}", Ref}]),
+run({error, E, D}) -> 
+    {error, E, D}.
     
-    Resp = download_file([{"PRIVATE-TOKEN", Token}], Url2),
+play(D) ->
+    _Token      = maps:get(token, D),
+    ProjectId  = blast_tools:to_str(maps:get(projectid, D)),
+    DeployFile = uri_string:quote(maps:get(deployfile, D)),
+    Ref        = maps:get(ref, D),
+    _Tier       = blast_tools:which_tier(Ref),
 
-    io:format("playing ~p~n", [Resp]);
+    _Url = blast_tools:make_url(?URL, [{"{PROJECTID}", ProjectId}, {"{DEPLOYFILE}", DeployFile},
+         {"{REF}", Ref}]),
+    
+    %Resp = blast_tools:download_file([{"PRIVATE-TOKEN", Token}], Url),
 
-play({error, E, D}) -> 
-    io:format("fail ~p ~p~n", [E, D]).
+    %io:format("playing ~p~n", [Resp]).
+    ok.
 
 
-make_url(Template, [{K,V} | T]) ->
-    make_url(
-        re:replace(Template, K, V, [{return, list}])
-    , T);
-make_url(T, []) -> T.
-
-download_file(Header, Url) ->
-    case httpc:request(get, {Url, Header}, [{ssl, [{verify, verify_none}]}], []) of
-        {ok, {{_, 200, _}, _, Body}} -> {ok, Body};
-        {ok, {{_, Err, _}, _, _}} -> {error, {Url, Err}};
-        {error, Err} -> {error, Err}
-    end.
+was_exec(_) -> false.
