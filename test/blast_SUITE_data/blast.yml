@@ -12,8 +12,8 @@
 - application: vision
   group: host
   project_id: 41
-  deploy_file: deploy.yml
-  ref: prd-fix-1
+  deploy_file: deploy/deploy.yml
+  ref: 1fe1b764
 
 - application: vision
   group: host

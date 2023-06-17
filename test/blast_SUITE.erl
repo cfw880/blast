@@ -18,7 +18,7 @@ init_per_suite(Cfg) ->
     inets:start(),
     application:ensure_all_started(ssl),
 
-    blast_kv:start_link({local, "/var/run/redis-server.sock"}, 0),
+    blast_kv:start_link({local, "/var/run/redis-server.sock"}),
 
     {ok, T} = file:consult(?config(data_dir, Cfg) ++ "token.dat"),
 

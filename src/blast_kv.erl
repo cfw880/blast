@@ -56,3 +56,6 @@ is_connected() ->
 		{ok, <<"PONG">>} -> true;
 		{error, no_connection} -> false
 	end.
+
+
+

@@ -14,7 +14,7 @@ parse_item([H|T], Acc) ->
         application => proplists:get_value("application", H, undefined),
         nounce => proplists:get_value("nounce", H, 0),
         preload_img_policy => list_to_atom(proplists:get_value("preload_img_policy", H, "undefined")),
-        state => proplists:get_value("state", "enable")
+        state => proplists:get_value("state", H, "enable")
     },
     parse_item(T,  [R |Acc]);
 

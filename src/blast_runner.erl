@@ -42,19 +42,23 @@ run({error, E, D}) ->
     {error, E, D}.
     
 play(D) ->
-    _Token      = maps:get(token, D),
+    Token      = maps:get(token, D),
     ProjectId  = blast_tools:to_str(maps:get(projectid, D)),
     DeployFile = uri_string:quote(maps:get(deployfile, D)),
     Ref        = maps:get(ref, D),
-    _Tier       = blast_tools:which_tier(Ref),
+    Tier       = blast_tools:which_tier(Ref),
 
-    _Url = blast_http:make_url(?URL, [{"{PROJECTID}", ProjectId}, {"{DEPLOYFILE}", DeployFile},
+    Url = blast_http:make_url(?URL, [{"{PROJECTID}", ProjectId}, {"{DEPLOYFILE}", DeployFile},
          {"{REF}", Ref}]),
     
-    %Resp = blast_tools:download_file([{"PRIVATE-TOKEN", Token}], Url),
-
-    %io:format("playing ~p~n", [Resp]).
-    ok.
+    case blast_tools:download_file([{"PRIVATE-TOKEN", Token}], Url) of
+        {error, {Url, 404}} -> {error, deployfile_notfound_in_project, blast_tools:censor(D)};
+        {error, {Url, 401}} -> {error, token_not_valid_401, blast_tools:censor(D)};
+        {error, {Url, 403}} -> {error, token_not_valid_403, blast_tools:censor(D)};
+        {ok, Content} -> 
+            io:format("playing in tier: ~p  ~p~n", [Tier, Content])
+    end.
+    
 
 
 was_exec(_) -> false.
