@@ -1,0 +1,9 @@
+% {project_group_name, cluster_master_dns}
+
+{host, tier_prd, "dc1-kube-desa-master.integrati.cloud"}.
+{host, tier_hml, "dc1-kube-desa-master.integrati.cloud"}.
+{host, tier_dev, "dc1-kube-desa-master.integrati.cloud"}.
+
+{sgv, tier_prd, "dc1-kube-ms-master.integrati.cloud"}.
+{sgv, tier_hml, "dc1-kube-ms-master.integrati.cloud"}.
+{sgv, tier_dev, "dc1-kube-ms-master.integrati.cloud"}.
