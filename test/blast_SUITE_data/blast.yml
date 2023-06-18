@@ -1,6 +1,7 @@
-# ref: branch|tag default=master
-# ref: *-hml
-# ref: *-final (producao)
+# ref: branch name | tag name| commit id 
+# default=master
+# ref: *-hml (cluster hml)
+# ref: *-final (cluster producao)
 
 
 - application: spectre

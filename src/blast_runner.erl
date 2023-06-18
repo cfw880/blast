@@ -31,7 +31,6 @@ run({ok, D}) ->
             case was_exec(Hash) of
                 true -> {error, task_already_exec, blast_tools:censor(D)};
                 false ->
-                    %spawn(blast_runner, play, [D])
                     play(D)
             end;
         "disable" ->
@@ -56,14 +55,36 @@ play(D) ->
         {error, {Url, 401}} -> {error, token_not_valid_401, blast_tools:censor(D)};
         {error, {Url, 403}} -> {error, token_not_valid_403, blast_tools:censor(D)};
         {ok, Content} -> 
-            io:format("playing in tier: ~p  ~p~n", [Tier, Content])
+            case blast_yml:read_stream(Content) of
+                {ok, Yml} ->
+                    {ok, DeploymentSpec} = blast_yml:locate_kind("Deployment", Yml),
+                    Deployment         = blast_yml:locate(["metadata"], DeploymentSpec),
+                    ContainerList  = blast_yml:locate(["spec","template","spec","containers"],DeploymentSpec),
+                    blast_kv:insert_deployment(blast_tools:hash(D), Deployment),
+                    blast_kv:insert(blast_tools:hash(D)++":containers", ContainerList),
+                    io:format("playing in tier: ~p  ~p~n~p", [Tier, Deployment, ContainerList]),
+                    {ok, task_exec, blast_tools:hash(D)};
+                {error, E} -> {error, E, blast_tools:censor(D)}
+            end
     end.
     
 
 
-was_exec(_) -> false.
-
+was_exec(Hash) -> 
+    case blast_kv:read_deployment(Hash) of
+        {error, notfound} -> false;
+        {ok, _} -> true
+    end.
 
 disabling(Hash) ->
     % search in redis for deployment name to delete
-    ok.
+    case blast_kv:read(Hash ++ ":disabled") of
+        {error, notfound} -> 
+            {ok, Meta} = base_kv:read_deployment(Hash),
+            exec_disabling(Hash, Meta);
+        {ok, Meta} -> {error, application_disabled, {Hash, Meta}}
+    end.
+
+exec_disabling(Hash, Meta) -> 
+    blast_kv:insert(Hash ++ ":disabled", Meta),
+    {ok, application_was_disabled, {Hash, Meta}}.

@@ -13,7 +13,9 @@
 -export([code_change/3]).
 
 
--export([is_connected/0]).
+-export([is_connected/0, insert/2, read/1]).
+
+-export([insert_deployment/2, read_deployment/1, insert_containers/2, read_containers/1]).
 
 %% API.
 
@@ -34,6 +36,12 @@ init(C) ->
 
 handle_call(ping, _From, St) ->
 	{reply, eredis:q(St, ["PING"]), St};
+
+handle_call({insert, K, V}, _From, St) ->
+	{reply, eredis:q(St, ["SET", K, V]), St};
+
+handle_call({read, K}, _From, St) ->
+	{reply, eredis:q(St, ["GET", K]), St};
 
 handle_call(_Request, _From, State) ->
 	{reply, ignored, State}.
@@ -58,4 +66,20 @@ is_connected() ->
 	end.
 
 
+insert(K, V) when is_list(V);is_map(V) ->
+	V2 = binary_to_list(base64:encode(term_to_binary(V))),
+	gen_server:call(?MODULE, {insert, K, V2}).
 
+read(K) ->
+	case gen_server:call(?MODULE, {read, K}) of
+		{ok, undefined} -> {error, notfound};
+		{ok, V} ->	{ok, binary_to_term(base64:decode(V))}
+	end.
+
+insert_deployment(K, V) -> insert(K ++ ":deployment", V).
+
+insert_containers(K, V) -> insert(K ++ ":containers", V).
+
+read_deployment(K) ->	read(K ++ ":deployment").
+
+read_containers(K) -> read(K ++ ":containers").

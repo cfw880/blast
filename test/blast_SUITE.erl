@@ -11,14 +11,12 @@
 
 
 
-all() -> [posting, parsing, runner, make_url].
+all() -> [posting, parsing, runner, make_url, kv].
 
 init_per_suite(Cfg) ->
     application:start(yamerl),
     inets:start(),
     application:ensure_all_started(ssl),
-
-    blast_kv:start_link({local, "/var/run/redis-server.sock"}),
 
     {ok, T} = file:consult(?config(data_dir, Cfg) ++ "token.dat"),
 
@@ -30,6 +28,7 @@ end_per_suite(_) -> ok.
 
 
 init_per_testcase(runner, Cfg) ->
+    blast_kv:start_link({local, "/var/run/redis-server.sock"}),
     token = ets:new(token, [named_table, public]),
     config =  ets:new(config, [named_table, public]),
 
@@ -42,6 +41,11 @@ init_per_testcase(runner, Cfg) ->
 init_per_testcase(make_url, Cfg) ->
     ets:new(config, [named_table, public]),
     ets:insert(config, {source_url, "https://source-cont.integrati.cloud/api/v4/projects/{PROJECTID}/repository/files/{DEPLOYFILE}/raw?ref={REF}"}),
+    Cfg;
+
+
+init_per_testcase(kv, Cfg) ->
+    blast_kv:start_link({local, "/var/run/redis-server.sock"}),    
     Cfg;
 
 init_per_testcase(_,Cfg) ->
@@ -72,3 +76,7 @@ make_url(Cfg) ->
     [{source_url, Url}] = ets:lookup(config, source_url),
 
     blast_tools:make_url(Url, [{"{PROJECTID}", "41"}, {"{DEPLOYFILE}", "deploy/deploy.yml"}, {"{REF}", "test-01"}]).
+
+kv(_) ->
+    {ok, <<"OK">>} = blast_kv:insert("teste:meta", [#{a => 1}, {b,2}, 3]),
+    {ok, [#{a := 1}, {b,2}, 3]} = blast_kv:read("teste:meta").

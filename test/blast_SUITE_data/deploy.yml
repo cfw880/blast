@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pagamentos
+---
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: pod-reader
+  namespace: pagamentos
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "pods"]
+    verbs: ["get", "watch", "list"]
+---
+kind: RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: read-pods
+  namespace: pagamentos
+subjects:
+  - kind: User
+    name: system:serviceaccount:pagamentos:default
+roleRef:
+  kind: Role
+  name: pod-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  name: vision
+  namespace: pagamentos
+  annotations:
+    blast.client/locator: vision,api-pagamentos,whatever-name,team-internal-name
+    blast.client/uri: https://api-pagamentos.grupocard.com.br
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 100%
+      maxSurge: 0
+  selector:
+    matchLabels:
+      app: vision
+  template:
+    metadata:
+      labels:
+        app: vision
+    spec:
+      containers:
+        - name: vision
+          image: source-cont.integrati.cloud:5000/host/vision/pagamentos:2.1.16-FINAL
+          imagePullPolicy: Always
+          env:
+            - name: CUSTOM_PARAMS
+              value: -Xmx256m
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: APP_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['app']
+            - name: NODE_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: LOG_LOCAL
+              value: "${LOG_LOCAL}"
+            - name: LOG_PREFIX
+              value: "${LOG_PREFIX}"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vision
+  namespace: pagamentos
+spec:
+  selector:
+    app: vision
+  ports:
+    - protocol: TCP
+      port: 9000
+      targetPort: 9000
+      nodePort: 32001
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vision-metrics
+  namespace: pagamentos
+  annotations:
+     monitor-by: prometheus
+spec:
+  selector:
+    app: vision
+  ports:
+    - protocol: TCP
+      port: 9001
+      targetPort: 9001
+  type: ClusterIP
+
+
