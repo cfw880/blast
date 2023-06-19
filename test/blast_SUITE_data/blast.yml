@@ -2,12 +2,13 @@
 # default=master
 # ref: *-hml (cluster hml)
 # ref: *-final (cluster producao)
+# state: start | stop | disable
 
 
 - application: spectre
   project_id: 42
   deploy_file: deploy/deploy-prd.yml
-  ref: v1.2.6
+  ref: v1.2.6-hml
 
 
 - application: vision
@@ -15,6 +16,7 @@
   project_id: 41
   deploy_file: deploy/deploy.yml
   ref: 1fe1b764
+  state: start
 
 - application: vision
   group: host

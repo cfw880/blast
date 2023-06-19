@@ -27,13 +27,13 @@ validate(Data) -> {ok, Data}.
 run({ok, D}) ->
     Hash = blast_tools:hash(D),
     case maps:get(state, D) of
-        "enable" ->
+        "start" ->
             case was_exec(Hash) of
                 true -> {error, task_already_exec, blast_tools:censor(D)};
                 false ->
                     play(D)
             end;
-        "disable" ->
+        "stop" ->
             disabling(Hash)
     end;
 

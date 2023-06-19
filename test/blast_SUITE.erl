@@ -1,6 +1,8 @@
 -module(blast_SUITE).
 -include_lib("common_test/include/ct.hrl").
 
+-include_lib("eunit/include/eunit.hrl").
+
 -compile(export_all).
 
 -export([all/0,
@@ -11,7 +13,7 @@
 
 
 
-all() -> [posting, parsing, runner, make_url, kv].
+all() -> [posting, parsing, runner, make_url, kv, consul].
 
 init_per_suite(Cfg) ->
     application:start(yamerl),
@@ -48,6 +50,9 @@ init_per_testcase(kv, Cfg) ->
     blast_kv:start_link({local, "/var/run/redis-server.sock"}),    
     Cfg;
 
+init_per_testcase(consul, Cfg) ->
+    [{consul, [{url, "http://172.16.10.62:8500/v1/"}, {token, "abde150e-3288-b881-8024-7465a1eb0fd6"}]} | Cfg];
+
 init_per_testcase(_,Cfg) ->
     Cfg.
 
@@ -80,3 +85,9 @@ make_url(Cfg) ->
 kv(_) ->
     {ok, <<"OK">>} = blast_kv:insert("teste:meta", [#{a => 1}, {b,2}, 3]),
     {ok, [#{a := 1}, {b,2}, 3]} = blast_kv:read("teste:meta").
+
+consul(Cfg) ->
+    Opts = blast_consul:open(?config(consul, Cfg)),
+    ?assertMatch({ok, _}, blast_consul:get_key("config/cluster", Opts)),
+    ?assertMatch({error, {_, 404}}, blast_consul:get_key("notfound", Opts)).
+
